@@ -1,5 +1,33 @@
 document.addEventListener("DOMContentLoaded", () => {
-  // 1. Керування спадним меню справа згори
+  // 1. Бургер-меню для мобільних екранів
+  const header = document.querySelector(".site-header");
+  const headerInner = document.querySelector(".header-inner");
+
+  if (header && headerInner) {
+    const burgerBtn = document.createElement("button");
+    burgerBtn.type = "button";
+    burgerBtn.className = "burger-btn";
+    burgerBtn.setAttribute("aria-label", "Відкрити або закрити меню");
+    burgerBtn.setAttribute("aria-expanded", "false");
+    burgerBtn.innerHTML = "<span></span><span></span><span></span>";
+
+    headerInner.appendChild(burgerBtn);
+
+    burgerBtn.addEventListener("click", (event) => {
+      event.stopPropagation();
+      const isOpen = header.classList.toggle("nav-open");
+      burgerBtn.setAttribute("aria-expanded", String(isOpen));
+    });
+
+    document.addEventListener("click", (event) => {
+      if (!header.contains(event.target)) {
+        header.classList.remove("nav-open");
+        burgerBtn.setAttribute("aria-expanded", "false");
+      }
+    });
+  }
+
+  // 2. Спадне меню «Інформація»
   const dropdown = document.querySelector(".dropdown");
   const toggleBtn = document.querySelector(".dropdown-toggle");
 
@@ -21,15 +49,16 @@ document.addEventListener("DOMContentLoaded", () => {
       if (event.key === "Escape") {
         dropdown.classList.remove("open");
         toggleBtn.setAttribute("aria-expanded", "false");
+        if (header) {
+          header.classList.remove("nav-open");
+        }
       }
     });
   }
 
-  // 2. Динамічні поля форми реєстрації (application.html)
+  // 3. Динамічні поля форми реєстрації (application.html)
   const roleSelect = document.getElementById("user-role");
   const roleBlocks = document.querySelectorAll("[data-role-block]");
-  const registrationForm = document.getElementById("registration-form");
-  const formStatus = document.getElementById("form-status");
 
   function updateRoleFields() {
     if (!roleSelect || !roleBlocks.length) return;
@@ -39,7 +68,6 @@ document.addEventListener("DOMContentLoaded", () => {
       const isMatch = block.getAttribute("data-role-block") === selectedRole;
       block.hidden = !isMatch;
 
-      // Керуємо обов'язковістю полів, щоб приховані поля не блокували відправку форми
       const inputs = block.querySelectorAll("input, select, textarea");
       inputs.forEach((field) => {
         if (field.hasAttribute("data-required-when-visible")) {
@@ -54,11 +82,25 @@ document.addEventListener("DOMContentLoaded", () => {
     roleSelect.addEventListener("change", updateRoleFields);
   }
 
-  if (registrationForm && formStatus) {
-    registrationForm.addEventListener("submit", (event) => {
-      event.preventDefault();
-      const fullName = document.getElementById("user-name")?.value.trim() || "Користувач";
-      formStatus.textContent = `Дякуємо, ${fullName}! Реєстраційну анкету сформовано для подальшої обробки на платформі CampBase.`;
+  // 4. Клієнтська валідація та обробка відправки форм
+  const forms = document.querySelectorAll("form.form-box");
+  forms.forEach((form) => {
+    form.addEventListener("submit", (event) => {
+      form.classList.add("was-validated");
+
+      if (!form.checkValidity()) {
+        event.preventDefault();
+        return;
+      }
+
+      if (form.id === "registration-form") {
+        event.preventDefault();
+        const statusEl = document.getElementById("form-status");
+        const fullName = document.getElementById("user-name")?.value.trim() || "Користувач";
+        if (statusEl) {
+          statusEl.textContent = `Дякуємо, ${fullName}! Заявку оформлено у системі CampBase.`;
+        }
+      }
     });
-  }
+  });
 });
